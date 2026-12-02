@@ -1,3 +1,7 @@
+# v4.10.0
+
+- Updated to factorio version 2.1.26
+
 # v4.9.0
 
 - Updated to factorio version 2.1.25
