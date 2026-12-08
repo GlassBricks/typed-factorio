@@ -1,6 +1,6 @@
 {
   "application": "factorio",
-  "application_version": "2.1.25",
+  "application_version": "2.1.27",
   "api_version": 6,
   "stage": "prototype",
   "prototypes": [
@@ -4297,7 +4297,8 @@
             "complex_type": "union",
             "options": [
               "BurnerEnergySource",
-              "VoidEnergySource"
+              "VoidEnergySource",
+              "ElectricEnergySource"
             ],
             "full_format": false
           },
@@ -6524,7 +6525,7 @@
         {
           "name": "direction_shuffle",
           "order": 32,
-          "description": "May not be an empty array. May not be used if there is no `animation` defined.\n\nThe inner arrays are called \"groups\" and must all have the same size.\n\nThe indices map to the directions of `animation` and they are 1-indexed. After the `shuffle_directions_at_frame` frame of the `animation`, these indices are used as the direction when choosing which frame to render. The chosen shuffled direction can be any direction in the same group as the non-shuffled direction. Which direction is chosen from the group depends on the shuffle variation which is `dying_graphics_variation % group_size`.",
+          "description": "May not be an empty array. May not be used if there is no `animation` defined.\n\nThe inner arrays are called \"groups\" and must all have the same size - which must be between 1 and 255.\n\nThe indices map to the directions of `animation` and they are 1-indexed. After the `shuffle_directions_at_frame` frame of the `animation`, these indices are used as the direction when choosing which frame to render. The chosen shuffled direction can be any direction in the same group as the non-shuffled direction. Which direction is chosen from the group depends on the shuffle variation which is `dying_graphics_variation % group_size`.",
           "override": false,
           "type": {
             "complex_type": "array",
@@ -17104,7 +17105,8 @@
             "complex_type": "union",
             "options": [
               "BurnerEnergySource",
-              "VoidEnergySource"
+              "VoidEnergySource",
+              "ElectricEnergySource"
             ],
             "full_format": false
           },
@@ -25005,8 +25007,573 @@
       ]
     },
     {
-      "name": "SegmentPrototype",
+      "name": "RotatedAnimationPrototype",
       "order": 217,
+      "description": "Specifies an animation with multiple directions that can be used with [LuaRendering::draw_animation](runtime:LuaRendering::draw_animation) at runtime. The direction that is drawn is picked from the orientation of the render object, so it can follow the orientation of a vehicle.",
+      "abstract": false,
+      "typename": "rotated-animation",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "allow_forced_downscale",
+          "order": 27,
+          "description": "Only loaded if `layers` is not defined.\n\nIf `true`, the sprite may be downsampled to half its size on load even when 'Sprite quality' graphics setting is set to 'High'. Whether downsampling happens depends on detected hardware and other graphics settings.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "animation_speed",
+          "order": 34,
+          "description": "Only loaded if `layers` is not defined.\n\nModifier of the animation playing speed, the default of `1` means one animation frame per tick (60 fps). The speed of playing can often vary depending on the usage (output of steam engine for example). Has to be greater than `0`.\n\nIf `layers` are used, the `animation_speed` only has to be defined in one layer. All layers will run at the same speed.",
+          "override": false,
+          "type": "float",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "apply_projection",
+          "order": 49,
+          "description": "Only loaded if `layers` is not defined.\n\nUsed to fix the inconsistency of direction of the entity in 3d when rendered and direction on the screen (where the 45 degree angle for projection is used).",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": true
+          }
+        },
+        {
+          "name": "apply_runtime_tint",
+          "order": 20,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "apply_special_effect",
+          "order": 14,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "blend_mode",
+          "order": 24,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "BlendMode",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": "normal"
+          }
+        },
+        {
+          "name": "counterclockwise",
+          "order": 46,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "dice",
+          "order": 37,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "uint8",
+          "optional": true
+        },
+        {
+          "name": "dice_x",
+          "order": 38,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "uint8",
+          "optional": true
+        },
+        {
+          "name": "dice_y",
+          "order": 39,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "uint8",
+          "optional": true
+        },
+        {
+          "name": "direction_count",
+          "order": 45,
+          "description": "Only loaded if `layers` is not defined.\n\nNumber of directions, starting at north and going clockwise. Each direction is an animation of `frame_count` frames.",
+          "override": false,
+          "type": "uint32",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "draw_as_glow",
+          "order": 17,
+          "description": "Only loaded if `layers` is not defined.\n\nOnly one of `draw_as_shadow`, `draw_as_glow` and `draw_as_light` can be true. This takes precedence over `draw_as_light`.\n\nDraws first as a normal sprite, then again as a light layer. See [https://forums.factorio.com/91682](https://forums.factorio.com/91682).",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "draw_as_light",
+          "order": 18,
+          "description": "Only loaded if `layers` is not defined.\n\nOnly one of `draw_as_shadow`, `draw_as_glow` and `draw_as_light` can be true.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "draw_as_shadow",
+          "order": 16,
+          "description": "Only loaded if `layers` is not defined.\n\nOnly one of `draw_as_shadow`, `draw_as_glow` and `draw_as_light` can be true. This takes precedence over `draw_as_glow` and `draw_as_light`.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "filename",
+          "order": 3,
+          "description": "Only loaded if `layers` is not defined. Mandatory if neither `stripes` nor `filenames` are defined.\n\nThe path to the sprite file to use.",
+          "override": false,
+          "type": "FileName",
+          "optional": true
+        },
+        {
+          "name": "filenames",
+          "order": 42,
+          "description": "Only loaded if neither `layers` nor `stripes` are defined.",
+          "override": false,
+          "type": {
+            "complex_type": "array",
+            "value": "FileName"
+          },
+          "optional": true
+        },
+        {
+          "name": "flags",
+          "order": 5,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "SpriteFlags",
+          "optional": true
+        },
+        {
+          "name": "frame_count",
+          "order": 32,
+          "description": "Only loaded if `layers` is not defined.\n\nCan't be `0`.",
+          "override": false,
+          "type": "uint32",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "frame_sequence",
+          "order": 40,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "AnimationFrameSequence",
+          "optional": true
+        },
+        {
+          "name": "generate_sdf",
+          "order": 28,
+          "description": "Only loaded if `layers` is not defined.\n\nUnused.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "height",
+          "order": 8,
+          "description": "Only loaded if `layers` is not defined. Mandatory if `size` is not defined.\n\nHeight of one frame in pixels, from 0-4096.",
+          "override": false,
+          "type": "SpriteSizeType",
+          "optional": true
+        },
+        {
+          "name": "invert_colors",
+          "order": 22,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "layers",
+          "order": 2,
+          "description": "If this property is present, all RotatedAnimation definitions have to be placed as entries in the array, and they will all be loaded from there. `layers` may not be an empty table. Each definition in the array may also have the `layers` property.\n\n`animation_speed` and `max_advance` of the first layer are used for all layers. All layers will run at the same speed.\n\nIf this property is present, all other properties besides `name` and `type` are ignored.",
+          "override": false,
+          "type": {
+            "complex_type": "array",
+            "value": "RotatedAnimation"
+          },
+          "optional": true
+        },
+        {
+          "name": "line_length",
+          "order": 33,
+          "description": "Only loaded if `layers` is not defined.\n\nOnce the specified number of pictures is loaded, other pictures are loaded on other line. This is to allow having longer animations in matrix, to input files with too high width. The game engine limits the width of any input files to 8192px, so it is compatible with most graphics cards. `0` means that all the pictures are in one horizontal line.",
+          "override": false,
+          "type": "uint32",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 0
+          }
+        },
+        {
+          "name": "lines_per_file",
+          "order": 44,
+          "description": "Only loaded if `layers` is not defined. Mandatory if `filenames` is defined.",
+          "override": false,
+          "type": "uint32",
+          "optional": true
+        },
+        {
+          "name": "load_in_minimal_mode",
+          "order": 25,
+          "description": "Only loaded if `layers` is not defined.\n\nMinimal mode is entered when mod loading fails. You are in it when you see the gray box after (part of) the loading screen that tells you a mod error. Modders can ignore this property.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "max_advance",
+          "order": 35,
+          "description": "Only loaded if `layers` is not defined.\n\nIf `layers` are used, `max_advance` of the first layer is used for all layers.\n\nMaximum amount of frames the animation can move forward in one update.",
+          "override": false,
+          "type": "float",
+          "optional": true,
+          "default": "MAX_FLOAT"
+        },
+        {
+          "name": "middle_orientation",
+          "order": 47,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "RealOrientation",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 0.5
+          }
+        },
+        {
+          "name": "mipmap_count",
+          "order": 19,
+          "description": "Only loaded if `layers` is not defined.\n\nOnly loaded if this is an icon, that is it has the flag `\"group=icon\"` or `\"group=gui\"`.\n\nNote that `mipmap_count` doesn't make sense in an animation, as it is not possible to layout mipmaps in a way that would load both the animation and the mipmaps correctly (besides animations with just one frame). See [here](https://forums.factorio.com/viewtopic.php?p=549058#p549058).",
+          "override": false,
+          "type": "uint8",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 0
+          }
+        },
+        {
+          "name": "name",
+          "order": 1,
+          "description": "Name of the rotated animation. Shares the namespace with [AnimationPrototype](prototype:AnimationPrototype). Can be used with [LuaRendering::draw_animation](runtime:LuaRendering::draw_animation) at runtime.",
+          "override": false,
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "orientation_range",
+          "order": 48,
+          "description": "Only loaded if `layers` is not defined.\n\nAutomatically clamped to be between `0` and `1`.",
+          "override": false,
+          "type": "float",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "position",
+          "order": 11,
+          "description": "Only loaded if `layers` is not defined.\n\nLoaded only when `x` and `y` are both `0`. The first member of the tuple is `x` and the second is `y`.",
+          "override": false,
+          "type": {
+            "complex_type": "tuple",
+            "values": [
+              "SpriteSizeType",
+              "SpriteSizeType"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "premul_alpha",
+          "order": 26,
+          "description": "Only loaded if `layers` is not defined.\n\nWhether alpha should be pre-multiplied.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": true
+          }
+        },
+        {
+          "name": "priority",
+          "order": 4,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "SpritePriority",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": "medium"
+          }
+        },
+        {
+          "name": "repeat_count",
+          "order": 36,
+          "description": "Only loaded if `layers` is not defined.\n\nHow many times to repeat the animation to complete an animation cycle. E.g. if one layer is 10 frames, a second layer of 1 frame would need `repeat_count = 10` to match the complete cycle.",
+          "override": false,
+          "type": "uint8",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "rotate_shift",
+          "order": 13,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "run_mode",
+          "order": 31,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "AnimationRunMode",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": "forward"
+          }
+        },
+        {
+          "name": "scale",
+          "order": 15,
+          "description": "Only loaded if `layers` is not defined.\n\nValues other than `1` specify the scale of the sprite on default zoom. A scale of `2` means that the picture will be two times bigger on screen (and thus more pixelated).",
+          "override": false,
+          "type": "double",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 1
+          }
+        },
+        {
+          "name": "shift",
+          "order": 12,
+          "description": "Only loaded if `layers` is not defined.\n\nThe shift in tiles. `util.by_pixel()` can be used to divide the shift by 32 which is the usual pixel height/width of 1 tile in normal resolution. Note that 32 pixel tile height/width is not enforced anywhere - any other tile height or width is also possible.",
+          "override": false,
+          "type": "Vector",
+          "optional": true,
+          "default": "`{0, 0}`"
+        },
+        {
+          "name": "size",
+          "order": 6,
+          "description": "Only loaded if `layers` is not defined.\n\nThe width and height of one frame. If this is a tuple, the first member of the tuple is the width and the second is the height. Otherwise the size is both width and height. Width and height may only be in the range of 0-4096.",
+          "override": false,
+          "type": {
+            "complex_type": "union",
+            "options": [
+              "SpriteSizeType",
+              {
+                "complex_type": "tuple",
+                "values": [
+                  "SpriteSizeType",
+                  "SpriteSizeType"
+                ]
+              }
+            ],
+            "full_format": false
+          },
+          "optional": true
+        },
+        {
+          "name": "slice",
+          "order": 43,
+          "description": "Only loaded if `layers` is not defined and if `filenames` is defined.",
+          "override": false,
+          "type": "uint32",
+          "optional": true,
+          "default": "Value of `line_length`"
+        },
+        {
+          "name": "stripes",
+          "order": 41,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": {
+            "complex_type": "array",
+            "value": "Stripe"
+          },
+          "optional": true
+        },
+        {
+          "name": "surface",
+          "order": 29,
+          "description": "Only loaded if `layers` is not defined.\n\nProvides hint to sprite atlas system, so it can try to put sprites that are intended to be used at the same locations to the same sprite atlas.",
+          "override": false,
+          "type": "SpriteUsageSurfaceHint",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": "any"
+          }
+        },
+        {
+          "name": "tint",
+          "order": 23,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "Color",
+          "optional": true,
+          "default": "`{r=1, g=1, b=1, a=1}`"
+        },
+        {
+          "name": "tint_as_overlay",
+          "order": 21,
+          "description": "Only loaded if `layers` is not defined.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "type",
+          "order": 0,
+          "description": "",
+          "override": false,
+          "type": {
+            "complex_type": "literal",
+            "value": "rotated-animation"
+          },
+          "optional": false
+        },
+        {
+          "name": "usage",
+          "order": 30,
+          "description": "Only loaded if `layers` is not defined.\n\nProvides hint to sprite atlas system, so it can pack sprites that are related to each other to the same sprite atlas.",
+          "override": false,
+          "type": "SpriteUsageHint",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": "any"
+          }
+        },
+        {
+          "name": "width",
+          "order": 7,
+          "description": "Only loaded if `layers` is not defined. Mandatory if `size` is not defined.\n\nWidth of one frame in pixels, from 0-4096.",
+          "override": false,
+          "type": "SpriteSizeType",
+          "optional": true
+        },
+        {
+          "name": "x",
+          "order": 9,
+          "description": "Only loaded if `layers` is not defined.\n\nHorizontal position of the animation in the source file in pixels.",
+          "override": false,
+          "type": "SpriteSizeType",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 0
+          }
+        },
+        {
+          "name": "y",
+          "order": 10,
+          "description": "Only loaded if `layers` is not defined.\n\nVertical position of the animation in the source file in pixels.",
+          "override": false,
+          "type": "SpriteSizeType",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "SegmentPrototype",
+      "order": 218,
       "description": "Entity representing an individual segment in a [SegmentedUnitPrototype](prototype:SegmentedUnitPrototype)",
       "visibility": [
         "space_age"
@@ -25130,7 +25697,7 @@
     },
     {
       "name": "SegmentedUnitPrototype",
-      "order": 218,
+      "order": 219,
       "description": "Entity composed of multiple segment entities that trail behind the head.",
       "visibility": [
         "space_age"
@@ -25312,7 +25879,7 @@
     },
     {
       "name": "SelectionToolPrototype",
-      "order": 219,
+      "order": 220,
       "description": "Used in the base game as a base for the blueprint item and the deconstruction item.",
       "parent": "ItemWithLabelPrototype",
       "abstract": false,
@@ -25411,7 +25978,7 @@
     },
     {
       "name": "SelectorCombinatorPrototype",
-      "order": 220,
+      "order": 221,
       "description": "",
       "parent": "CombinatorPrototype",
       "abstract": false,
@@ -25510,7 +26077,7 @@
     },
     {
       "name": "ShootAchievementPrototype",
-      "order": 221,
+      "order": 222,
       "description": "This prototype is used for receiving an achievement when the player shoots certain ammo.",
       "parent": "AchievementPrototype",
       "abstract": false,
@@ -25544,7 +26111,7 @@
     },
     {
       "name": "ShortcutPrototype",
-      "order": 222,
+      "order": 223,
       "description": "Definition for a shortcut button in the [shortcut bar](https://wiki.factorio.com/Shortcut_bar).\n\nThis is **not** a custom keybinding (keyboard shortcut), for that see [CustomInputPrototype](prototype:CustomInputPrototype).",
       "examples": [
         "```\n{\n  type = \"shortcut\",\n  name = \"give-deconstruction-planner\",\n  order = \"b[blueprints]-i[deconstruction-planner]\",\n  action = \"spawn-item\",\n  localised_name = {\"shortcut.make-deconstruction-planner\"},\n  associated_control_input = \"give-deconstruction-planner\",\n  technology_to_unlock = \"construction-robotics\",\n  item_to_spawn = \"deconstruction-planner\",\n  style = \"red\",\n  icon = \"__base__/graphics/icons/shortcut-toolbar/mip/new-deconstruction-planner-x56.png\",\n  icon_size = 56,\n  small_icon = \"__base__/graphics/icons/shortcut-toolbar/mip/new-deconstruction-planner-x24.png\",\n  small_icon_size = 24\n}\n```"
@@ -25774,7 +26341,7 @@
     },
     {
       "name": "SimpleEntityPrototype",
-      "order": 223,
+      "order": 224,
       "description": "An extremely basic entity with no special functionality. Used for minable rocks. Cannot be rotated.",
       "parent": "EntityWithHealthPrototype",
       "abstract": false,
@@ -25922,7 +26489,7 @@
     },
     {
       "name": "SimpleEntityWithForcePrototype",
-      "order": 224,
+      "order": 225,
       "description": "By default, this entity will be a priority target for units/turrets, who will choose to attack it even if it does not block their path. Setting [EntityWithOwnerPrototype::is_military_target](prototype:EntityWithOwnerPrototype::is_military_target) to `false` will turn this off, which then makes this type equivalent to [SimpleEntityWithOwnerPrototype](prototype:SimpleEntityWithOwnerPrototype).",
       "parent": "SimpleEntityWithOwnerPrototype",
       "abstract": false,
@@ -25945,7 +26512,7 @@
     },
     {
       "name": "SimpleEntityWithOwnerPrototype",
-      "order": 225,
+      "order": 226,
       "description": "Has a force, but unlike [SimpleEntityWithForcePrototype](prototype:SimpleEntityWithForcePrototype) it is only attacked if the biters get stuck on it (or if [EntityWithOwnerPrototype::is_military_target](prototype:EntityWithOwnerPrototype::is_military_target) set to true to make the two entity types equivalent).\n\nCan be rotated in 4 directions. `picture` can be used to specify different graphics per direction.",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -26081,7 +26648,7 @@
     },
     {
       "name": "SmokePrototype",
-      "order": 226,
+      "order": 227,
       "description": "Abstract entity that has an animation.",
       "parent": "EntityPrototype",
       "abstract": true,
@@ -26281,7 +26848,7 @@
     },
     {
       "name": "SmokeWithTriggerPrototype",
-      "order": 227,
+      "order": 228,
       "description": "An entity with animation and a trigger.",
       "parent": "SmokePrototype",
       "abstract": false,
@@ -26416,7 +26983,7 @@
     },
     {
       "name": "SolarPanelEquipmentPrototype",
-      "order": 228,
+      "order": 229,
       "description": "A [portable solar panel](https://wiki.factorio.com/Portable_solar_panel).",
       "parent": "EquipmentPrototype",
       "abstract": false,
@@ -26471,7 +27038,7 @@
     },
     {
       "name": "SolarPanelPrototype",
-      "order": 229,
+      "order": 230,
       "description": "A [solar panel](https://wiki.factorio.com/Solar_panel).",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -26550,7 +27117,7 @@
     },
     {
       "name": "SoundPrototype",
-      "order": 230,
+      "order": 231,
       "description": "Specifies a sound that can be used with [SoundPath](runtime:SoundPath) at runtime.",
       "abstract": false,
       "typename": "sound",
@@ -26787,7 +27354,7 @@
     },
     {
       "name": "SpaceConnectionDistanceTraveledAchievementPrototype",
-      "order": 231,
+      "order": 232,
       "description": "",
       "parent": "AchievementPrototype",
       "abstract": false,
@@ -26822,7 +27389,7 @@
     },
     {
       "name": "SpaceConnectionPrototype",
-      "order": 232,
+      "order": 233,
       "description": "",
       "parent": "Prototype",
       "abstract": false,
@@ -26937,7 +27504,7 @@
     },
     {
       "name": "SpaceLocationPrototype",
-      "order": 233,
+      "order": 234,
       "description": "A space location, such as a planet or the solar system edge.",
       "parent": "Prototype",
       "abstract": false,
@@ -27220,7 +27787,7 @@
     },
     {
       "name": "SpacePlatformHubPrototype",
-      "order": 234,
+      "order": 235,
       "description": "",
       "visibility": [
         "space_age"
@@ -27373,7 +27940,7 @@
     },
     {
       "name": "SpacePlatformStarterPackPrototype",
-      "order": 235,
+      "order": 236,
       "description": "",
       "parent": "ItemPrototype",
       "abstract": false,
@@ -27434,7 +28001,7 @@
     },
     {
       "name": "SpectatorControllerPrototype",
-      "order": 236,
+      "order": 237,
       "description": "Properties of the spectator controller.",
       "abstract": false,
       "typename": "spectator-controller",
@@ -27472,7 +28039,7 @@
     },
     {
       "name": "SpeechBubblePrototype",
-      "order": 237,
+      "order": 238,
       "description": "A speech bubble. It floats in the world and can display text.",
       "parent": "EntityPrototype",
       "abstract": false,
@@ -27539,7 +28106,7 @@
     },
     {
       "name": "SpiderLegPrototype",
-      "order": 238,
+      "order": 239,
       "description": "Used by [SpiderLegSpecification](prototype:SpiderLegSpecification) for [SpiderVehiclePrototype](prototype:SpiderVehiclePrototype), also known as [spidertron](https://wiki.factorio.com/Spidertron).",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -27716,7 +28283,7 @@
     },
     {
       "name": "SpiderUnitPrototype",
-      "order": 239,
+      "order": 240,
       "description": "",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -27902,7 +28469,7 @@
     },
     {
       "name": "SpiderVehiclePrototype",
-      "order": 240,
+      "order": 241,
       "description": "A [spidertron](https://wiki.factorio.com/Spidertron).",
       "parent": "VehiclePrototype",
       "abstract": false,
@@ -27934,7 +28501,8 @@
             "complex_type": "union",
             "options": [
               "BurnerEnergySource",
-              "VoidEnergySource"
+              "VoidEnergySource",
+              "ElectricEnergySource"
             ],
             "full_format": false
           },
@@ -28031,7 +28599,7 @@
     },
     {
       "name": "SpidertronRemotePrototype",
-      "order": 241,
+      "order": 242,
       "description": "The [spidertron remote](https://wiki.factorio.com/Spidertron_remote). This remote can only be used for entities of type [SpiderVehiclePrototype](prototype:SpiderVehiclePrototype).",
       "parent": "SelectionToolPrototype",
       "abstract": false,
@@ -28064,7 +28632,7 @@
     },
     {
       "name": "SplitterPrototype",
-      "order": 242,
+      "order": 243,
       "description": "A [splitter](https://wiki.factorio.com/Splitter).",
       "parent": "TransportBeltConnectablePrototype",
       "abstract": false,
@@ -28239,7 +28807,7 @@
     },
     {
       "name": "SpritePrototype",
-      "order": 243,
+      "order": 244,
       "description": "Specifies an image that can be used with [SpritePath](runtime:SpritePath) at runtime.",
       "examples": [
         "```\n{\n  type = \"sprite\"\n  name = \"accumulator-sprite\",\n  filename = \"__base__/graphics/entity/basic-accumulator/basic-accumulator.png\",\n  priority = \"extra-high\",\n  width = 124,\n  height = 103,\n  shift = {0.7, -0.2}\n}\n```"
@@ -28631,7 +29199,7 @@
     },
     {
       "name": "StickerPrototype",
-      "order": 244,
+      "order": 245,
       "description": "Entity that sticks to another entity, and damages/slows it. Stickers can only be attached to [UnitPrototype](prototype:UnitPrototype), [CharacterPrototype](prototype:CharacterPrototype), [CarPrototype](prototype:CarPrototype) and [SpiderVehiclePrototype](prototype:SpiderVehiclePrototype).",
       "parent": "EntityPrototype",
       "abstract": false,
@@ -28989,7 +29557,7 @@
     },
     {
       "name": "StorageTankPrototype",
-      "order": 245,
+      "order": 246,
       "description": "A [storage tank](https://wiki.factorio.com/Storage_tank).",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -29128,7 +29696,7 @@
     },
     {
       "name": "StraightRailPrototype",
-      "order": 246,
+      "order": 247,
       "description": "A straight rail.",
       "parent": "RailPrototype",
       "abstract": false,
@@ -29148,7 +29716,7 @@
     },
     {
       "name": "SurfacePropertyPrototype",
-      "order": 247,
+      "order": 248,
       "description": "",
       "parent": "Prototype",
       "abstract": false,
@@ -29188,7 +29756,7 @@
     },
     {
       "name": "SurfacePrototype",
-      "order": 248,
+      "order": 249,
       "description": "",
       "parent": "Prototype",
       "abstract": false,
@@ -29242,7 +29810,7 @@
     },
     {
       "name": "TechnologyPrototype",
-      "order": 249,
+      "order": 250,
       "description": "A [technology](https://wiki.factorio.com/Technologies).",
       "examples": [
         "```\n{\n  type = \"technology\",\n  name = \"steel-processing\",\n  icon_size = 256,\n  icon = \"__base__/graphics/technology/steel-processing.png\",\n  effects =\n  {\n    {\n      type = \"unlock-recipe\",\n      recipe = \"steel-plate\"\n    },\n    {\n      type = \"unlock-recipe\",\n      recipe = \"steel-chest\"\n    }\n  },\n  unit =\n  {\n    count = 50,\n    ingredients = {{\"automation-science-pack\", 1}},\n    time = 5\n  },\n  order = \"c-a\"\n}\n```"
@@ -29452,7 +30020,7 @@
     },
     {
       "name": "TemporaryContainerPrototype",
-      "order": 250,
+      "order": 251,
       "description": "A container that can automatically destroy itself when it is emptied or after it has existed for a certain time.",
       "parent": "ContainerPrototype",
       "abstract": false,
@@ -29499,7 +30067,7 @@
     },
     {
       "name": "ThrusterPrototype",
-      "order": 251,
+      "order": 252,
       "description": "Consumes two fluids as fuel to produce thrust for a space platform.",
       "visibility": [
         "space_age"
@@ -29593,7 +30161,7 @@
     },
     {
       "name": "TileEffectDefinition",
-      "order": 252,
+      "order": 253,
       "description": "Used to define the parameters for tile shaders.",
       "abstract": false,
       "typename": "tile-effect",
@@ -29678,7 +30246,7 @@
     },
     {
       "name": "TileGhostPrototype",
-      "order": 253,
+      "order": 254,
       "description": "The entity used for tile ghosts.",
       "examples": [
         "```\n{\n  type = \"tile-ghost\",\n  name = \"tile-ghost\",\n  flags = {\"not-on-map\"},\n  minable = { mining_time = 0, results={}},\n  collision_box = {{-0.5, -0.5}, {0.5, 0.5}},\n  selection_priority = 45\n}\n```"
@@ -29691,7 +30259,7 @@
     },
     {
       "name": "TilePrototype",
-      "order": 254,
+      "order": 255,
       "description": "A [tile](https://wiki.factorio.com/Tile).",
       "parent": "Prototype",
       "abstract": false,
@@ -30096,7 +30664,7 @@
         {
           "name": "needs_correction",
           "order": 27,
-          "description": "Whether the tile needs tile correction logic applied when it's generated in the world, to prevent graphical artifacts. The tile correction logic disallows 1-wide stripes of the tile, see [Friday Facts #346](https://factorio.com/blog/post/fff-346).",
+          "description": "Whether the tile needs tile correction logic applied when the tile is placed or changed after map generation, to prevent graphical artifacts. The tile correction logic disallows 1-wide stripes of the tile, see [Friday Facts #346](https://factorio.com/blog/post/fff-346).\n\nThe map generator always corrects generated tiles based on `layer` and `allowed_neighbors`, regardless of this property.",
           "override": false,
           "type": "boolean",
           "optional": true,
@@ -30294,7 +30862,7 @@
     },
     {
       "name": "TipsAndTricksItem",
-      "order": 255,
+      "order": 256,
       "description": "A tips and tricks entry.",
       "parent": "PrototypeBase",
       "abstract": false,
@@ -30474,7 +31042,7 @@
     },
     {
       "name": "TipsAndTricksItemCategory",
-      "order": 256,
+      "order": 257,
       "description": "A [TipsAndTricksItem](prototype:TipsAndTricksItem) category, used for sorting of tips and tricks entries: Tips and trick entries are sorted first by category and then by their order within that category.",
       "abstract": false,
       "typename": "tips-and-tricks-item-category",
@@ -30511,7 +31079,7 @@
     },
     {
       "name": "ToolPrototype",
-      "order": 257,
+      "order": 258,
       "description": "Items with a \"durability\".",
       "parent": "ItemPrototype",
       "abstract": false,
@@ -30558,7 +31126,7 @@
     },
     {
       "name": "TrainPathAchievementPrototype",
-      "order": 258,
+      "order": 259,
       "description": "This prototype is used for receiving an achievement when the player has a specified train path length.",
       "parent": "AchievementPrototype",
       "abstract": false,
@@ -30580,7 +31148,7 @@
     },
     {
       "name": "TrainStopPrototype",
-      "order": 259,
+      "order": 260,
       "description": "A [train stop](https://wiki.factorio.com/Train_stop).",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -30766,7 +31334,7 @@
     },
     {
       "name": "TransportBeltConnectablePrototype",
-      "order": 260,
+      "order": 261,
       "description": "Abstract class that anything that is a belt or can connect to belts uses.",
       "parent": "EntityWithOwnerPrototype",
       "abstract": true,
@@ -30836,7 +31404,7 @@
     },
     {
       "name": "TransportBeltPrototype",
-      "order": 261,
+      "order": 262,
       "description": "A [transport belt](https://wiki.factorio.com/Transport_belt).",
       "parent": "TransportBeltConnectablePrototype",
       "abstract": false,
@@ -30918,7 +31486,7 @@
     },
     {
       "name": "TreePrototype",
-      "order": 262,
+      "order": 263,
       "description": "A [tree](https://wiki.factorio.com/Tree).",
       "parent": "EntityWithHealthPrototype",
       "abstract": false,
@@ -31018,7 +31586,7 @@
     },
     {
       "name": "TriggerTargetType",
-      "order": 263,
+      "order": 264,
       "description": "The base game always internally defines a \"common\" trigger target type. See [Design discussion: Trigger target type](https://forums.factorio.com/71657).",
       "abstract": false,
       "typename": "trigger-target-type",
@@ -31048,7 +31616,7 @@
     },
     {
       "name": "TrivialSmokePrototype",
-      "order": 264,
+      "order": 265,
       "description": "Smoke, but it's not an entity for optimization purposes.",
       "parent": "Prototype",
       "abstract": false,
@@ -31222,7 +31790,7 @@
     },
     {
       "name": "TurretPrototype",
-      "order": 265,
+      "order": 266,
       "description": "A turret that needs no extra ammunition. See the children for turrets that need some kind of ammunition.",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -32070,7 +32638,7 @@
     },
     {
       "name": "TutorialDefinition",
-      "order": 266,
+      "order": 267,
       "description": "The definition of the tutorial to be used in the tips and tricks, see [TipsAndTricksItem](prototype:TipsAndTricksItem). The actual tutorial scripting code is defined in the tutorial scenario. The scenario must be placed in the `tutorials` folder in the mod.",
       "parent": "PrototypeBase",
       "abstract": false,
@@ -32098,7 +32666,7 @@
     },
     {
       "name": "UndergroundBeltPrototype",
-      "order": 267,
+      "order": 268,
       "description": "An [underground belt](https://wiki.factorio.com/Underground_belt).",
       "parent": "TransportBeltConnectablePrototype",
       "abstract": false,
@@ -32166,7 +32734,7 @@
     },
     {
       "name": "UnitPrototype",
-      "order": 268,
+      "order": 269,
       "description": "Entity that moves around and attacks players, for example [biters and spitters](https://wiki.factorio.com/Enemies#Creatures).",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -32465,7 +33033,7 @@
     },
     {
       "name": "UpgradeItemPrototype",
-      "order": 269,
+      "order": 270,
       "description": "An [upgrade planner](https://wiki.factorio.com/Upgrade_planner).\n\nFor an entity to be allowed as an upgrade source, it must be minable, may not have \"not-upgradable\" flag set and may not be [hidden](prototype:PrototypeBase::hidden). Additionally, the source entity's mining result must not be an item product that is [hidden](prototype:ItemPrototype::hidden). Mining results with no item products are allowed.\n\nFor an entity to be allowed as an upgrade target, it must have least 1 item that builds it that isn't hidden.\n\nFor two entities to be upgrades of each other, the two entities must have the same [fast replaceable group](prototype:EntityPrototype::fast_replaceable_group), the same [collision box](prototype:EntityPrototype::collision_box) and the same [collision mask](prototype:EntityPrototype::collision_mask). Additionally, [underground belts](prototype:UndergroundBeltPrototype) cannot be upgraded to [transport belts](prototype:TransportBeltPrototype) and vice versa.\n\nFor an entity to be automatically upgraded to another entity without configuring the upgrade planner, the [next upgrade](prototype:EntityPrototype::next_upgrade) of the upgrade source entity must be set.",
       "parent": "SelectionToolPrototype",
       "abstract": false,
@@ -32530,7 +33098,7 @@
     },
     {
       "name": "UseEntityInEnergyProductionAchievementPrototype",
-      "order": 270,
+      "order": 271,
       "description": "This prototype is used for receiving an achievement when the player produces energy by entity.",
       "parent": "AchievementPrototype",
       "abstract": false,
@@ -32582,7 +33150,7 @@
     },
     {
       "name": "UseItemAchievementPrototype",
-      "order": 271,
+      "order": 272,
       "description": "This prototype is used for receiving an achievement when the player uses a capsule.",
       "parent": "AchievementPrototype",
       "abstract": false,
@@ -32636,7 +33204,7 @@
     },
     {
       "name": "UtilityConstants",
-      "order": 272,
+      "order": 273,
       "description": "Constants used by the game that are not specific to certain prototypes. See [utility-constants.lua](https://github.com/wube/factorio-data/blob/master/core/prototypes/utility-constants.lua) for the values used by the base game.",
       "parent": "PrototypeBase",
       "abstract": false,
@@ -34235,7 +34803,7 @@
     },
     {
       "name": "UtilitySounds",
-      "order": 273,
+      "order": 274,
       "description": "Sounds used by the game that are not specific to certain prototypes.",
       "parent": "PrototypeBase",
       "abstract": false,
@@ -34967,7 +35535,7 @@
     },
     {
       "name": "UtilitySprites",
-      "order": 274,
+      "order": 275,
       "description": "Sprites used by the game that are not specific to certain prototypes.",
       "parent": "PrototypeBase",
       "abstract": false,
@@ -39747,7 +40315,7 @@
     },
     {
       "name": "ValvePrototype",
-      "order": 275,
+      "order": 276,
       "description": "A passive device that provides limited control of fluid flow between pipelines.",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -39810,7 +40378,7 @@
     },
     {
       "name": "VehiclePrototype",
-      "order": 276,
+      "order": 277,
       "description": "Abstract base of all vehicles.",
       "parent": "EntityWithOwnerPrototype",
       "abstract": true,
@@ -39976,7 +40544,7 @@
     },
     {
       "name": "VirtualSignalPrototype",
-      "order": 277,
+      "order": 278,
       "description": "A [virtual signal](https://wiki.factorio.com/Circuit_network#Virtual_signals).",
       "parent": "Prototype",
       "abstract": false,
@@ -40018,7 +40586,7 @@
     },
     {
       "name": "WallPrototype",
-      "order": 278,
+      "order": 279,
       "description": "A [wall](https://wiki.factorio.com/Wall).",
       "parent": "EntityWithOwnerPrototype",
       "abstract": false,
@@ -42892,6 +43460,11 @@
             "complex_type": "type",
             "value": "RocketSiloRocketShadowPrototype",
             "description": "`'rocket-silo-rocket-shadow'`"
+          },
+          {
+            "complex_type": "type",
+            "value": "RotatedAnimationPrototype",
+            "description": "`'rotated-animation'`"
           },
           {
             "complex_type": "type",
@@ -51902,7 +52475,7 @@
       "properties": [
         {
           "name": "abort_if_over_space",
-          "order": 14,
+          "order": 15,
           "description": "",
           "override": false,
           "type": "boolean",
@@ -51914,7 +52487,7 @@
         },
         {
           "name": "as_enemy",
-          "order": 11,
+          "order": 12,
           "description": "If true, creates the entity as a member of the enemy force. If the surface.no_enemies_mode is true, the entity will not be created.",
           "override": false,
           "type": "boolean",
@@ -51946,7 +52519,7 @@
         },
         {
           "name": "find_non_colliding_position",
-          "order": 13,
+          "order": 14,
           "description": "",
           "override": false,
           "type": "boolean",
@@ -51958,7 +52531,7 @@
         },
         {
           "name": "ignore_no_enemies_mode",
-          "order": 12,
+          "order": 13,
           "description": "If true and `as_enemy` is true, allows the entity to be created even if the current surface.no_enemies_mode is true.",
           "override": false,
           "type": "boolean",
@@ -51970,7 +52543,7 @@
         },
         {
           "name": "non_colliding_fail_result",
-          "order": 17,
+          "order": 18,
           "description": "Only loaded if `find_non_colliding_position` is defined.",
           "override": false,
           "type": "Trigger",
@@ -51978,7 +52551,7 @@
         },
         {
           "name": "non_colliding_search_precision",
-          "order": 16,
+          "order": 17,
           "description": "",
           "override": false,
           "type": "double",
@@ -51990,7 +52563,7 @@
         },
         {
           "name": "non_colliding_search_radius",
-          "order": 15,
+          "order": 16,
           "description": "",
           "override": false,
           "type": "double",
@@ -52045,8 +52618,20 @@
         },
         {
           "name": "protected",
-          "order": 18,
+          "order": 19,
           "description": "The result entity will be protected from automated attacks of enemies.",
+          "override": false,
+          "type": "boolean",
+          "optional": true,
+          "default": {
+            "complex_type": "literal",
+            "value": false
+          }
+        },
+        {
+          "name": "rotate_offsets",
+          "order": 11,
+          "description": "If `true`, `offsets` are rotated by the shooting direction of the target (e.g. when used in `source_effects` of an ammo), or by the orientation of the target entity if there is no shooting direction. An offset of `{0, -1}` then points one tile forward. The vertical component of the rotated offset is scaled by the projection constant (~0.7).",
           "override": false,
           "type": "boolean",
           "optional": true,
@@ -94492,38 +95077,43 @@
           "description": ""
         },
         {
-          "name": "undo",
+          "name": "travel_to_space_platform",
           "order": 290,
           "description": ""
         },
         {
-          "name": "upgrade",
+          "name": "undo",
           "order": 291,
           "description": ""
         },
         {
-          "name": "upgrade_opened_blueprint_by_item",
+          "name": "upgrade",
           "order": 292,
           "description": ""
         },
         {
-          "name": "upgrade_opened_blueprint_by_record",
+          "name": "upgrade_opened_blueprint_by_item",
           "order": 293,
           "description": ""
         },
         {
-          "name": "use_item",
+          "name": "upgrade_opened_blueprint_by_record",
           "order": 294,
           "description": ""
         },
         {
-          "name": "wire_dragging",
+          "name": "use_item",
           "order": 295,
           "description": ""
         },
         {
-          "name": "write_to_console",
+          "name": "wire_dragging",
           "order": 296,
+          "description": ""
+        },
+        {
+          "name": "write_to_console",
+          "order": 297,
           "description": ""
         }
       ]
@@ -96696,8 +97286,20 @@
           ]
         },
         {
-          "name": "shortcut",
+          "name": "rotated-animation",
           "order": 45,
+          "description": "",
+          "values": [
+            {
+              "name": "rotated-animation",
+              "order": 0,
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "shortcut",
+          "order": 46,
           "description": "",
           "values": [
             {
@@ -96709,7 +97311,7 @@
         },
         {
           "name": "sound",
-          "order": 46,
+          "order": 47,
           "description": "",
           "values": [
             {
@@ -96721,7 +97323,7 @@
         },
         {
           "name": "space-connection",
-          "order": 47,
+          "order": 48,
           "description": "",
           "values": [
             {
@@ -96733,7 +97335,7 @@
         },
         {
           "name": "space-location",
-          "order": 48,
+          "order": 49,
           "description": "",
           "values": [
             {
@@ -96750,7 +97352,7 @@
         },
         {
           "name": "spectator-controller",
-          "order": 49,
+          "order": 50,
           "description": "",
           "values": [
             {
@@ -96762,7 +97364,7 @@
         },
         {
           "name": "sprite",
-          "order": 50,
+          "order": 51,
           "description": "",
           "values": [
             {
@@ -96774,7 +97376,7 @@
         },
         {
           "name": "surface",
-          "order": 51,
+          "order": 52,
           "description": "",
           "values": [
             {
@@ -96786,7 +97388,7 @@
         },
         {
           "name": "surface-property",
-          "order": 52,
+          "order": 53,
           "description": "",
           "values": [
             {
@@ -96798,7 +97400,7 @@
         },
         {
           "name": "technology",
-          "order": 53,
+          "order": 54,
           "description": "",
           "values": [
             {
@@ -96810,7 +97412,7 @@
         },
         {
           "name": "tile",
-          "order": 54,
+          "order": 55,
           "description": "",
           "values": [
             {
@@ -96822,7 +97424,7 @@
         },
         {
           "name": "tile-effect",
-          "order": 55,
+          "order": 56,
           "description": "",
           "values": [
             {
@@ -96834,7 +97436,7 @@
         },
         {
           "name": "tips-and-tricks-item",
-          "order": 56,
+          "order": 57,
           "description": "",
           "values": [
             {
@@ -96846,7 +97448,7 @@
         },
         {
           "name": "tips-and-tricks-item-category",
-          "order": 57,
+          "order": 58,
           "description": "",
           "values": [
             {
@@ -96858,7 +97460,7 @@
         },
         {
           "name": "trigger-target-type",
-          "order": 58,
+          "order": 59,
           "description": "",
           "values": [
             {
@@ -96870,7 +97472,7 @@
         },
         {
           "name": "trivial-smoke",
-          "order": 59,
+          "order": 60,
           "description": "",
           "values": [
             {
@@ -96882,7 +97484,7 @@
         },
         {
           "name": "tutorial",
-          "order": 60,
+          "order": 61,
           "description": "",
           "values": [
             {
@@ -96894,7 +97496,7 @@
         },
         {
           "name": "utility-constants",
-          "order": 61,
+          "order": 62,
           "description": "",
           "values": [
             {
@@ -96906,7 +97508,7 @@
         },
         {
           "name": "utility-sounds",
-          "order": 62,
+          "order": 63,
           "description": "",
           "values": [
             {
@@ -96918,7 +97520,7 @@
         },
         {
           "name": "utility-sprites",
-          "order": 63,
+          "order": 64,
           "description": "",
           "values": [
             {
@@ -96930,7 +97532,7 @@
         },
         {
           "name": "virtual-signal",
-          "order": 64,
+          "order": 65,
           "description": "",
           "values": [
             {
